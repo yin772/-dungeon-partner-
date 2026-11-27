@@ -10,8 +10,6 @@ let chosen=null;
 try{const saved=localStorage.getItem('brandel-partner');if(partners.some(p=>p.name===saved))chosen=saved;}catch{}
 function updateChosen(){ $('#chosen-label').textContent=chosen?`선택한 파트너: ${chosen}`:'아직 파트너를 선택하지 않았습니다';$('#departure .button').textContent=chosen?'파트너 다시 살펴보기 ↗':'파트너 선택하기 ↗';}
 function showPartner(i){const p=partners[i];$('#partner-tabs').innerHTML=partners.map((p,n)=>`<button class="partner-tab" aria-pressed="${i===n}" data-partner="${n}"><span>0${n+1} / ${p.en}</span><strong>${p.name}</strong><small>${p.species}</small></button>`).join('');$('#partner-detail').innerHTML=`<div class="partner-visual"><img src="assets/partners/${encodeURIComponent(p.image)}.webp" alt="${p.name}" width="1216" height="780"></div><div class="partner-copy"><p class="eyebrow">${p.species} / COMPANION</p><h3>${p.name}</h3><p>${p.line}</p><details><summary>외형 기록 ＋</summary><p class="muted small">${p.body}</p></details><dl><dt>당신을 대하는 방식</dt><dd>${p.relation}</dd><dt>의사소통</dt><dd>${p.voice}</dd><dt>미궁에서</dt><dd>${p.combat}</dd><dt>함께 지낼 때</dt><dd>${p.daily}</dd></dl><button class="button primary" id="choose-partner">${chosen===p.name?'동행으로 선택됨 ✓':'이 파트너와 동행하기 ↗'}</button></div>`;$('#choose-partner').onclick=()=>{chosen=p.name;try{localStorage.setItem('brandel-partner',chosen);}catch{}updateChosen();$('#choose-partner').textContent='동행으로 선택됨 ✓';};document.querySelectorAll('[data-partner]').forEach(b=>b.onclick=()=>showPartner(Number(b.dataset.partner)));}
-const comic=[['악마의 약속','미궁을 만든 악마를 쓰러뜨리는 자는 미궁의 모든 것을 얻게 되리라.'],['모여드는 사람들','전설을 들은 모험가들이 악마를 쓰러뜨리기 위해 미궁으로 모여들었다.'],['미궁 위의 도시','미궁 입구에 상점과 숙소가 들어서고 전리품을 사려는 상인들이 모여들면서 브란델이 세워졌다.'],['돌아오는 이들','전리품을 팔고 장비를 손질하며, 모험가들은 다시 내려갈 날을 준비한다.'],['당신의 동행','미궁력 482년, 당신도 브란델에서 함께 탐사할 파트너를 고르게 된다']];
-$('#comic-panels').innerHTML=comic.map((c,i)=>`<article>${placeholder('만화 '+(i+1)+'컷')}<h3>${c[0]}</h3><p>${c[1]}</p></article>`).join('');
 const facilities=[['모험가 길드','의뢰 · 등록 · 파티 모집 · 보상 · 승급 심사'],['종합 공방','대장간 · 무기와 방어구 구매'],['중앙 시장','잡화점 · 물약점 · 전리품 매입'],['감정소','유물과 마법 장비 감정 · 판매 · 구입'],['모험가 여관','숙박 · 식사 · 주점 · 마수 동반 객실'],['치료원','치료 · 해독 · 저주 해제'],['시가지와 외곽','주거지 · 행정청 · 교역소 · 도시 성문']];
 $('#facilities').innerHTML=facilities.map((f,i)=>`<article class="facility"><span>0${i+1} / BRANDEL</span><h3>${f[0]}</h3><p>${f[1]}</p></article>`).join('');
 const regions=[
@@ -59,7 +57,29 @@ function monsterArtwork(m){
  const front=m[1]?`<img class="dialog-image" src="assets/monsters/${m[1]}.webp" alt="${m[0]}">`:placeholder(m[0]);
  if(!alternateMonsters.has(m[0]))return front;
 
- return `<div class="alternate-art"><div class="flip-stage"><div class="flip-inner"><div class="flip-front">${front}</div><div class="flip-back" inert aria-hidden="true"><div class="alternate-content" hidden data-src="assets/monsters/${m[1]}-B.png" data-name="${m[0]}"><div class="alternate-empty">B컷 이미지 준비 중</div></div><button class="alternate-cover">B컷 이미지 입니다 후방 주의!<small>클릭하여 가림막 열기</small></button></div></div></div><div class="flip-tools"><span>이미지를 더블클릭하면 뒤집힙니다</span><button class="flip-toggle" hidden aria-pressed="false">B컷 보기</button></div></div>`;
+ return `<div class="alternate-art"><div class="flip-stage"><div class="flip-inner"><div class="flip-front">${front}</div><div class="flip-back" inert aria-hidden="true"><div class="alternate-content" hidden data-src="assets/monsters/${m[1]}-B.png" data-name="${m[0]}"><div class="alternate-empty">B컷 이미지 준비 중</div></div><button class="alternate-cover">${m === ravines ? '얼굴이 공개되어있습니다 스포일러 주의!' : 'B컷 이미지 입니다 후방 주의!'}<small>클릭하여 가림막 열기</small></button></div></div></div><div class="flip-tools"><button class="flip-toggle" hidden aria-pressed="false">B컷 보기</button></div></div>`;
+}
+function buildFaceGallery(content){
+ const image = new Image();
+ image.className = 'dialog-image';
+ let current = 0;
+ function show(index){
+   current = (index + 2) % 2;
+   image.alt = '라비네스 얼굴 일러스트 ' + (current + 1);
+   image.src = 'assets/monsters/M21-face-' + (current + 1) + '.webp';
+ }
+ content.replaceChildren(image);
+ for(const [step, label, arrow] of [[-1,'이전 그림','‹'],[1,'다음 그림','›']]){
+   const button = document.createElement('button');
+   button.className = step < 0 ? 'face-prev' : 'face-next';
+   button.type = 'button';
+   button.setAttribute('aria-label',label);
+   button.textContent = arrow;
+   button.onclick = () => show(current + step);
+   button.ondblclick = event => event.stopPropagation();
+   content.append(button);
+ }
+ show(0);
 }
 function bindAlternateArtwork(){
  const root=$('#dialog-body .alternate-art');if(!root)return;
@@ -69,6 +89,10 @@ function bindAlternateArtwork(){
  cover.ondblclick=e=>e.stopPropagation();cover.onclick=()=>{
    cover.hidden=true;
    content.hidden=false;
+   if(content.dataset.name === '라비네스'){
+     if(!content.querySelector('img')) buildFaceGallery(content);
+     return;
+   }
    if(!content.dataset.src)return;
    const image=new Image();
    image.className='dialog-image';
@@ -113,14 +137,13 @@ playMusic.onclick = async () => {
 music.onplay = () => { playMusic.textContent = '일시정지'; };
 music.onpause = () => { playMusic.textContent = '재생'; };
 
-const autoStartEvents = ['click', 'keydown'];
+const autoStartEvents = ['click', 'keydown', 'wheel', 'scroll', 'touchend'];
 function stopAutoStart() {
   for (const event of autoStartEvents) document.removeEventListener(event, retryMusic);
 }
 function retryMusic(event) {
   if (!event.isTrusted || event.target.closest?.('#music-play')) return;
-  music.play().catch(() => {});
+  if (music.paused) music.play().catch(() => {});
 }
 for (const event of autoStartEvents) document.addEventListener(event, retryMusic);
 music.addEventListener('play', stopAutoStart, {once:true});
-music.play().catch(() => {});
